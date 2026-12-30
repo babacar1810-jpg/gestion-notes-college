@@ -35,6 +35,79 @@ select{width:100%}
 @media(max-width:500px){.class-list{grid-template-columns:1fr}}
 footer{text-align:center;color:#8490a2;font-size:12px;padding:16px}
 @media(max-width:650px){.grid{grid-template-columns:1fr}.card{padding:17px}header{padding:20px 18px}.org{align-items:flex-start;flex-direction:column}}
+<style>
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(15, 23, 42, 0.88);
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+  }
+  .modal-content {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    max-width: 90%;
+    width: 400px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .modal-header h3 {
+    margin: 0;
+    font-size: 1.2rem;
+    color: #142746;
+  }
+  .modal-body {
+    margin-bottom: 16px;
+  }
+  .modal-body input {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  .modal-body label {
+    display: block;
+    margin-top: 12px;
+    font-weight: 500;
+  }
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .modal-footer button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .modal-header button {
+    background: none;
+    border: none;
+    color: #142746;
+    cursor: pointer;
+    font-size: 1.1rem;
+    padding: 0;
+  }
+  .modal-footer button.secondary {
+    background: #eaf0fb;
+    color: #214b91;
+  }
+  .modal-footer button.primary {
+    background: #142746;
+    color: #fff;
+  }
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192x192.png">
@@ -68,10 +141,59 @@ footer{text-align:center;color:#8490a2;font-size:12px;padding:16px}
 
 <section id="workspace" class="hidden">
 <div class="card">
-<div class="topline"><div><h2>Mon espace enseignant</h2><p class="sub" id="userLine" style="margin:5px 0 0"></p></div><button class="btn secondary" id="logoutBtn" type="button">Se déconnecter</button></div>
+<div class="topline"><div><h2>Mon espace enseignant</h2><p class="sub" id="userLine" style="margin:5px 0 0"></p></div><div class="actions"><button class="btn secondary" id="openPasswordBtn" type="button">Mot de passe</button><button class="btn secondary" id="openHelpBtn" type="button">Aide</button><button class="btn secondary" id="logoutBtn" type="button">Se déconnecter</button></div></div>
 <div id="workspaceMessage" class="msg" role="status" aria-live="polite"></div>
 </div>
-<div class="grid">
+
+<!-- Password Change Modal -->
+<div id="passwordChangeModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pwdModalLabel" style="display:none">
+  <div class="modal-content" role="document">
+    <div class="modal-header">
+      <h3 id="pwdModalLabel">Changer de mot de passe</h3>
+      <button class="modal-header button" aria-label="Fermer" onclick="$('#passwordChangeModal').style.display='none'">×</button>
+    </div>
+    <div class="modal-body">
+      <label class="field">Ancien mot de passe<input type="password" id="changeCurrentPassword" required></label>
+      <label class="field">Nouveau mot de passe<input type="password" id="changeNewPassword" required minlength="6"></label>
+      <label class="field">Confirmer le nouveau mot de passe<input type="password" id="changeConfirmPassword" required minlength="6"></label>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-footer button secondary" onclick="$('#passwordChangeModal').style.display='none'">Annuler</button>
+      <button class="modal-footer button primary" onclick="changePassword()">Changer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Help Guide Modal -->
+<div id="helpGuideModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="helpModalLabel" style="display:none">
+  <div class="modal-content" role="document">
+    <div class="modal-header">
+      <h3 id="helpModalLabel">Guide d'aide</h3>
+      <button class="modal-header button" aria-label="Fermer" onclick="$('#helpGuideModal').style.display='none'">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="margin-bottom:24px">
+        <h4>1. Installation sur mobile</h4>
+        <p>Ajoutez l'application à votre écran d'accueil pour un accès rapide : sur iOS, appuyez sur "Partager" → "Sur l'écran d'accueil". Sur Android, appuyez sur le menu → "Installer l'application".</p>
+      </div>
+      <div style="margin-bottom:24px">
+        <h4>2. Changement de mot de passe</h4>
+        <p>Pour changer votre mot de passe, cliquez sur "Mot de passe" dans le menu en haut à droite, entrez votre ancien mot de passe, puis votre nouveau mot de passe (6 caractères minimum).</p>
+      </div>
+      <div style="margin-bottom:24px">
+        <h4>3. Saisie de notes</h4>
+        <p>Sélectionnez un élève, un semestre, puis les trois notes (Devoir 1, Devoir 2, Composition) pour chaque discipline. Les moyennes sont calculées automatiquement.</p>
+      </div>
+      <div style="margin-bottom:24px">
+        <h4>4. Bulletin d'impression</h4>
+        <p>Cliquez sur "Prévisualiser / imprimer le bulletin" pour voir un résumé des notes avec le rang de l'élève. Vous pouvez imprimer directement depuis l'aperçu.</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-footer button secondary" onclick="$('#helpGuideModal').style.display='none'">Fermer</button>
+    </div>
+  </div>
+</div>
 <section class="card">
 <h2>Mes établissements</h2><p class="sub">Choisissez un établissement auquel vous êtes rattaché.</p>
 <div id="orgList"><p class="muted">Chargement…</p></div>
@@ -339,6 +461,59 @@ async function loadInvitations(){if(!selectedOrg)return;$('#invitationList').inn
 $('#inviteForm').addEventListener('submit',async e=>{e.preventDefault();if(!selectedOrg)return;const f=new FormData(e.target);try{const d=await api('/api/organizations/'+encodeURIComponent(selectedOrg.id)+'/invitations',{method:'POST',body:JSON.stringify({email:f.get('email')})});e.target.reset();showInvitationCode(d);await loadInvitations()}catch(err){showMsg($('#inviteResult'),err.message,'error')}});
 $('#backOrgs').addEventListener('click',()=>{$('#selectedOrg').classList.add('hidden');selectedOrg=null});
 $('#logoutBtn').addEventListener('click',async()=>{try{await api('/api/auth/logout',{method:'POST',body:'{}'})}catch(e){}currentUser=null;organizations=[];selectedOrg=null;$('#workspace').classList.add('hidden');$('#authView').classList.remove('hidden');setMode('login')});
+
+// Open Password Change Modal
+$('#openPasswordBtn').addEventListener('click',()=>{
+  $('#passwordChangeModal').style.display='flex';
+  $('#changeCurrentPassword').focus();
+  $('#changeCurrentPassword').value='';
+  $('#changeNewPassword').value='';
+  $('#changeConfirmPassword').value='';
+});
+
+// Close Password Change Modal on overlay click
+$('#passwordChangeModal').addEventListener('click',(e)=>{if(e.target===$('#passwordChangeModal')) $('#passwordChangeModal').style.display='none';});
+
+// Open Help Guide Modal
+$('#openHelpBtn').addEventListener('click',()=>{
+  $('#helpGuideModal').style.display='flex';
+});
+
+// Close Help Guide Modal on overlay click
+$('#helpGuideModal').addEventListener('click',(e)=>{if(e.target===$('#helpGuideModal')) $('#helpGuideModal').style.display='none';});
+
+// Change Password Function
+async function changePassword(){
+  const currentPassword=$('#changeCurrentPassword').value;
+  const newPassword=$('#changeNewPassword').value;
+  const confirmPassword=$('#changeConfirmPassword').value;
+  const btn=$('#passwordChangeModal .modal-footer button.primary');
+  if(!currentPassword||!newPassword||!confirmPassword){
+    showMsg($('#workspaceMessage'),'Renseignez l\'ancien et le nouveau mot de passe.','error');
+    return;
+  }
+  if(newPassword.length<6){
+    showMsg($('#workspaceMessage'),'Le nouveau mot de passe doit contenir au moins 6 caractères.','error');
+    return;
+  }
+  if(newPassword!==confirmPassword){
+    showMsg($('#workspaceMessage'),'Les nouveaux mots de passe ne correspondent pas.','error');
+    return;
+  }
+  btn.disabled=true;
+  btn.textContent='En cours...';
+  try{
+    const d=await api('/api/auth/change-password',{method:'POST',body:JSON.stringify({currentPassword,newPassword,confirmPassword})});
+    showMsg($('#workspaceMessage'),'Mot de passe changé avec succès.','ok');
+    $('#passwordChangeModal').style.display='none';
+  }catch(err){
+    showMsg($('#workspaceMessage'),err.message,'error');
+  }finally{
+    btn.disabled=false;
+    btn.textContent='Changer';
+  }
+}
+
 (async()=>{try{const d=await api('/api/auth/me');currentUser=d.user;await enterWorkspace()}catch(e){setMode('login')}})();
 
 if ('serviceWorker' in navigator) {

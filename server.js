@@ -270,6 +270,23 @@ app.post('/api/auth/logout', requireSameOrigin, (req, res, next) => {
   });
 });
 
+app.post('/api/auth/change-password', requireAuth, requireSameOrigin, asyncRoute(async (req, res) => {
+  const userId = req.session.userId;
+  const currentPassword = String(req.body && req.body.currentPassword || '');
+  const newPassword = String(req.body && req.body.newPassword || '');
+  const confirmPassword = String(req.body && req.body.confirmPassword || '');
+  if (!currentPassword || !newPassword || !confirmPassword) return res.status(400).json({ error: 'Renseignez l\'ancien et le nouveau mot de passe.' });
+  if (newPassword.length < 6) return res.status(400).json({ error: 'Le nouveau mot de passe doit contenir au moins 6 caractères.' });
+  if (newPassword !== confirmPassword) return res.status(400).json({ error: 'Les nouveaux mots de passe ne correspondent pas.' });
+  const result = await pool.query('SELECT password_hash FROM app_users WHERE id = $1', [userId]);
+  if (!result.rows[0]) return res.status(404).json({ error: 'Utilisateur introuvable.' });
+  const ok = await bcrypt.compare(currentPassword, result.rows[0].password_hash);
+  if (!ok) return res.status(401).json({ error: 'L\'ancien mot de passe est incorrect.' });
+  const newHash = await bcrypt.hash(newPassword, 12);
+  await pool.query('UPDATE app_users SET password_hash = $1, updated_at = NOW() WHERE id = $2', [newHash, userId]);
+  res.json({ ok: true });
+}));
+
 app.get('/api/organizations', requireAuth, asyncRoute(async (req, res) => {
   const result = await pool.query(
     `SELECT o.id, o.name, o.slug, m.role
