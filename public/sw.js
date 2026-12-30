@@ -1,5 +1,5 @@
 // Service Worker pour Gestion Notes Collège - PWA
-const CACHE_NAME = 'gnc-v1';
+const CACHE_NAME = 'gnc-v2';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -35,7 +35,7 @@ self.addEventListener('activate', event => {
   );
 });
 
-// Interception des requêtes : stratégie cache-first pour les assets statiques
+// Interception des requêtes : network-first pour index.html, cache-first pour les autres assets
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
 
@@ -44,14 +44,15 @@ self.addEventListener('fetch', event => {
     return; // laisse passer au réseau
   }
 
-  // Navigation (HTML) : network-first avec fallback cache
-  if (event.request.mode === 'navigate') {
+  // Navigation (HTML) : network-first avec fallback cache, mise à jour du cache si succès
+  if (event.request.mode === 'navigate' || url.pathname.endsWith('.html')) {
     event.respondWith(
       fetch(event.request)
         .then(response => {
-          // Mise à jour du cache si succès
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+          if (response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+          }
           return response;
         })
         .catch(() => caches.match(event.request))
