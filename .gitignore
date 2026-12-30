@@ -1,0 +1,28 @@
+# Environnement et secrets
+.env
+.env.local
+.env.*.local
+
+# Dépendances
+node_modules/
+
+# Logs
+*.log
+npm-debug.log*
+server.log
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Build / dist
+dist/
+build/
+*.tsbuildinfo
+
+# PWA - pas besoin de versionner les assets générés
+# (si on en génère)

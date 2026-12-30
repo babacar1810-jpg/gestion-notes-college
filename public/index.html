@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestion Notes Collège</title>
+<style>
+:root{--navy:#142746;--blue:#2864dc;--ink:#18243a;--muted:#68758a;--line:#e1e7f0;--bg:#f3f6fb;--green:#16794a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,Arial}
+header{background:linear-gradient(120deg,#142746,#244b7d);color:#fff;padding:24px max(18px,calc((100% - 980px)/2))}
+header h1{font-size:22px;margin:0}header p{margin:6px 0 0;color:#dbe7f7}
+main{max-width:980px;margin:26px auto;padding:0 16px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:0 5px 18px #172b4d0a}
+h2{font-size:19px;margin:0 0 8px}.sub{color:var(--muted);margin:0 0 18px;line-height:1.5}
+.tabs{display:flex;gap:8px;margin:18px 0}.tabs button{border:1px solid var(--line);background:#f8faff;color:#45536a;padding:10px 15px;border-radius:10px;font-weight:650;cursor:pointer}.tabs button.active{background:var(--navy);color:white}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:13px;color:#45536a;font-size:13px;font-weight:600}
+input{width:100%;padding:12px;border:1px solid #cfd8e6;border-radius:9px;font:inherit;color:var(--ink);background:#fff}
+input:focus{outline:3px solid #2864dc22;border-color:var(--blue)}
+.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;padding:11px 16px;font-weight:700;cursor:pointer}.btn.secondary{background:#eaf0fb;color:#214b91}.btn.danger{background:#fcebea;color:#a12b25}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.msg{display:none;padding:12px 14px;border-radius:10px;margin:12px 0;font-size:14px}.msg.show{display:block}.msg.error{background:#fff0ef;color:#9e2e27;border:1px solid #f3cbc7}.msg.ok{background:#eaf8f0;color:#17643e;border:1px solid #c9ead6}.muted{color:var(--muted)}
+.org{border:1px solid var(--line);border-radius:12px;padding:15px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}.org strong{display:block;margin-bottom:8px}.tag{font-size:12px;background:#edf3ff;color:#2853a0;border-radius:20px;padding:5px 10px;white-space:nowrap}.role-label{display:inline-flex;align-items:center;font-weight:750;letter-spacing:.1px}
+.hidden{display:none!important}.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.divider{height:1px;background:var(--line);margin:20px 0}
+.notice{background:#fff8e8;border:1px solid #f0dfb5;color:#70551c;padding:13px;border-radius:10px;font-size:13px;line-height:1.5}
+.welcome{background:#edf4ff;border:1px solid #d5e4ff;border-radius:13px;padding:18px}.welcome h3{margin:0 0 7px}
+.class-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.class-group{border:1px solid var(--line);border-radius:12px;padding:13px}
+.class-group h3{margin:0 0 9px;font-size:15px}
+.class-chip{display:inline-block;background:#edf3ff;color:#2853a0;border-radius:8px;padding:6px 9px;margin:3px;font-size:13px;font-weight:650}
+.student-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+.student-table th,.student-table td{border-bottom:1px solid var(--line);padding:9px 7px;text-align:left}
+.student-table th{color:var(--muted);font-size:12px}
+.student-tools{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.student-tools input,.student-tools select{max-width:260px}
+.small-btn{padding:6px 9px;font-size:12px}
+@media(max-width:560px){.student-table{font-size:12px}.student-table th,.student-table td{padding:7px 4px}}
+select{width:100%}
+@media(max-width:500px){.class-list{grid-template-columns:1fr}}
+footer{text-align:center;color:#8490a2;font-size:12px;padding:16px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.card{padding:17px}header{padding:20px 18px}.org{align-items:flex-start;flex-direction:column}}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192x192.png">
+<link rel="apple-touch-icon" href="icons/icon-192x192.png">
+<meta name="theme-color" content="#2864dc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gestion Notes Collège">
+</head>
+<body>
+<header><h1>📘 GESTION NOTES COLLÈGE</h1><p>Une plateforme pour les enseignants et les établissements scolaires</p></header>
+<main>
+<section id="authView" class="card">
+<h2 id="authTitle">Bienvenue</h2><p class="sub" id="authIntro">Connectez-vous ou créez votre compte enseignant pour commencer.</p>
+<div class="tabs"><button id="loginTab" class="active" type="button">Connexion</button><button id="registerTab" type="button">Créer un compte</button></div>
+<div id="authMessage" class="msg" role="status" aria-live="polite"></div>
+<form id="loginForm">
+<label class="field">Adresse e-mail<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="exemple@ecole.sn"></label>
+<label class="field">Mot de passe<input name="password" type="password" autocomplete="current-password" required></label>
+<button class="btn" type="submit">Se connecter</button>
+</form>
+<form id="registerForm" class="hidden">
+<label class="field">Nom complet<input name="fullName" autocomplete="name" required minlength="2" maxlength="120" placeholder="Prénom et nom"></label>
+<label class="field">Adresse e-mail<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="exemple@ecole.sn"></label>
+<label class="field">Mot de passe (12 caractères minimum)<input name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="200"></label>
+<label class="field">Confirmer le mot de passe<input name="confirmPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="200"></label>
+<button class="btn" type="submit">Créer mon compte</button>
+</form>
+<p class="muted" style="font-size:12px;margin:16px 0 0">Les mots de passe ne sont pas enregistrés dans le navigateur. Utilisez une adresse e-mail à laquelle vous avez accès.</p>
+</section>
+
+<section id="workspace" class="hidden">
+<div class="card">
+<div class="topline"><div><h2>Mon espace enseignant</h2><p class="sub" id="userLine" style="margin:5px 0 0"></p></div><button class="btn secondary" id="logoutBtn" type="button">Se déconnecter</button></div>
+<div id="workspaceMessage" class="msg" role="status" aria-live="polite"></div>
+</div>
+<div class="grid">
+<section class="card">
+<h2>Mes établissements</h2><p class="sub">Choisissez un établissement auquel vous êtes rattaché.</p>
+<div id="orgList"><p class="muted">Chargement…</p></div>
+</section>
+<section class="card">
+<h2>Créer un établissement</h2><p class="sub">Vous serez automatiquement désigné comme responsable de l’établissement créé.</p>
+<form id="orgForm"><label class="field">Nom de l’établissement<input name="name" required minlength="2" maxlength="160" placeholder="Ex. Collège ..."></label><button class="btn" type="submit">Créer l’établissement</button></form>
+<div class="divider"></div>
+<h2>Rejoindre un établissement</h2><p class="sub">Collez le code d’invitation reçu du responsable.</p>
+<form id="acceptForm"><label class="field">Code d’invitation<input name="token" required minlength="20" placeholder="Coller le code ici"></label><button class="btn secondary" type="submit">Accepter l’invitation</button></form>
+</section>
+</div>
+<section id="selectedOrg" class="card hidden">
+<div class="topline"><div><h2 id="selectedOrgName">Établissement</h2><p class="sub" id="selectedOrgRole"></p></div><button id="backOrgs" class="btn secondary" type="button">Changer d’établissement</button></div>
+<div class="welcome"><h3>Votre espace est prêt !</h3><p style="margin:0;line-height:1.5">Les classes de votre établissement sont gérées ici et enregistrées sur le serveur. Les élèves, les notes et les moyennes sont enregistrés sur le serveur.</p></div>
+<div class="actions" style="margin-top:16px"><button class="btn" id="goStudentsBtn" type="button">Accéder à la gestion des élèves</button></div>
+<div id="classesArea" style="margin-top:20px">
+<div class="topline"><div><h2>Classes de l’établissement</h2><p class="sub">Les classes A à F sont créées automatiquement pour chaque niveau.</p></div><button class="btn secondary" id="refreshClasses" type="button">Actualiser</button></div>
+<div id="classesMessage" class="msg" role="status" aria-live="polite"></div>
+<div id="classesList"><p class="muted">Chargement des classes…</p></div>
+<div class="divider"></div><h2>Créer une nouvelle classe</h2><p class="sub">Exemple : choisissez 6ème puis saisissez G pour créer 6ème G.</p>
+<form id="classForm"><div class="grid">
+<label class="field">Niveau<select name="level" required><option value="6ème">6ème</option><option value="5ème">5ème</option><option value="4ème">4ème</option><option value="3ème">3ème</option></select></label>
+<label class="field">Nom / lettre de la classe<input name="className" required maxlength="30" placeholder="Ex. G ou Excellence"></label>
+</div><button class="btn" type="submit">Ajouter la classe</button></form></div>
+<section id="subjectsArea" class="card" style="margin-top:18px">
+<h2>Disciplines et coefficients</h2>
+<p class="sub">Répartition enregistrée selon les niveaux, conformément au tableau fourni. Les disciplines et coefficients servent au calcul automatique des moyennes.</p>
+<div id="subjectsMessage" class="msg" role="status" aria-live="polite"></div>
+<div id="subjectsList"><p class="muted">Chargement des disciplines…</p></div>
+</section>
+
+<section id="gradesArea" class="card" style="margin-top:22px;border:2px solid #d5e4ff">
+<h2>Saisie des notes et moyennes</h2>
+<p class="sub">Choisissez un élève et un semestre. Les trois notes de chaque matière sont sur 20. Les moyennes se calculent automatiquement.</p>
+<label class="field">Élève<select id="gradeStudentSelect"><option value="">Choisissez d’abord une classe</option></select></label>
+<label class="field">Semestre<select id="gradeSemester"><option value="1">Premier semestre</option><option value="2">Deuxième semestre</option></select></label>
+<div id="gradesMessage" class="msg" role="status" aria-live="polite"></div>
+<div id="gradesEditor"><p class="muted">Sélectionnez une classe puis un élève.</p></div>
+<div class="actions"><button class="btn" id="saveGradesBtn" type="button" disabled>Enregistrer les notes du semestre</button></div>
+<div id="gradesAverages" style="margin-top:16px"></div>
+<div class="actions" style="margin-top:14px"><button class="btn secondary" id="printBulletinBtn" type="button" disabled>Prévisualiser / imprimer le bulletin A4</button></div>
+<p class="muted" style="font-size:12px;margin-top:8px">Le bulletin reprend les notes enregistrées. Le rang est calculé automatiquement lorsque toutes les notes des deux semestres sont complètes.</p>
+</section>
+<section id="studentsArea" class="card" style="display:block;visibility:visible;margin-top:22px;border:2px solid #d5e4ff;background:#fff">
+<div class="divider"></div><h2>Gestion des élèves</h2><p class="sub">Sélectionnez une classe pour consulter, ajouter ou importer ses élèves.</p>
+<label class="field">Classe<select id="studentClassSelect"><option value="">Choisissez une classe</option></select></label>
+<div id="studentsMessage" class="msg" role="status" aria-live="polite"></div>
+<div id="studentsPanel" class="hidden">
+<div class="topline"><h3 id="studentsClassTitle">Élèves</h3><button class="btn secondary small-btn" id="downloadStudentTemplate" type="button">Télécharger le modèle Excel</button></div>
+<form id="studentForm"><input type="hidden" name="studentId">
+<div class="grid">
+<label class="field">Prénom<input name="firstName" required maxlength="80" placeholder="Prénom de l’élève"></label>
+<label class="field">Nom<input name="lastName" required maxlength="80" placeholder="Nom de famille"></label>
+<label class="field">Sexe<select name="gender"><option value="">Non renseigné</option><option value="F">Féminin</option><option value="M">Masculin</option></select></label>
+<label class="field">Date de naissance<input name="birthDate" type="date"></label>
+</div><div class="actions"><button class="btn" type="submit" id="saveStudentBtn">Ajouter l’élève</button><button class="btn secondary hidden" type="button" id="cancelStudentEdit">Annuler la modification</button></div>
+</form>
+<div class="divider"></div><h3>Importer une liste Excel (.xlsx)</h3><p class="sub">Téléchargez le modèle, remplissez les colonnes Prénom, Nom, Sexe et Date de naissance, puis importez le fichier.</p>
+<div id="studentImportTarget" role="status" style="margin:12px 0;padding:12px;border:1px solid #9bbcf5;border-radius:10px;background:#eef4ff;color:#173b75;font-weight:600">Destination de l’importation : sélectionnez une classe ci-dessus.</div><form id="studentImportForm"><label class="field">Fichier Excel<input type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label><button class="btn secondary" type="submit">Importer les élèves</button></form>
+<div class="divider"></div><div class="student-tools"><input id="studentSearch" placeholder="Rechercher un élève…"><span class="muted" id="studentCount"></span></div>
+<div id="studentsList"><p class="muted">Aucun élève chargé.</p></div>
+</div></section>
+<div id="inviteArea" class="hidden" style="margin-top:18px">
+<h2>Inviter un collègue</h2><p class="sub">Saisissez son adresse e-mail. En attendant la configuration de l’envoi automatique, l’application affichera un code à lui transmettre.</p>
+<form id="inviteForm"><label class="field">Adresse e-mail du collègue<input name="email" type="email" required maxlength="254" placeholder="collegue@ecole.sn"></label><button class="btn" type="submit">Créer une invitation</button></form>
+<div id="inviteResult" class="msg" aria-live="polite"></div>
+<div class="divider"></div>
+<h3>Suivi des invitations</h3><p class="sub">Consultez les invitations envoyées et leur état. Le code secret n’est jamais conservé en clair.</p>
+<div id="invitationList"><p class="muted">Chargement des invitations…</p></div>
+</div>
+</section>
+<div class="notice">Important : les comptes, établissements, classes, listes d’élèves et disciplines/coefficient sont enregistrés sur le serveur. La saisie et le calcul des notes sont en cours de test. N’utilisez pas encore de données scolaires réelles. N’utilisez pas encore de données scolaires réelles.</div>
+</section>
+</main>
+<footer>Gestion Notes Collège · Espace sécurisé · Version en construction</footer>
+<script>
+const $=s=>document.querySelector(s);
+let currentUser=null, organizations=[], selectedOrg=null, authMode='login';
+function showMsg(el,msg,type='ok'){el.textContent=msg;el.className='msg show '+type}
+function clearMsg(el){el.textContent='';el.className='msg'}
+async function api(url,options={}){const res=await fetch(url,{...options,credentials:'same-origin',headers:{'Content-Type':'application/json',...(options.headers||{})}});let data={};try{data=await res.json()}catch(e){}if(!res.ok)throw new Error(data.error||'Une erreur est survenue.');return data}
+function setMode(mode){authMode=mode;$('#loginTab').classList.toggle('active',mode==='login');$('#registerTab').classList.toggle('active',mode==='register');$('#loginForm').classList.toggle('hidden',mode!=='login');$('#registerForm').classList.toggle('hidden',mode!=='register');$('#authTitle').textContent=mode==='login'?'Bienvenue':'Créer mon compte enseignant';$('#authIntro').textContent=mode==='login'?'Connectez-vous pour accéder à votre espace.':'Créez votre compte personnel pour rejoindre ou créer un établissement.';clearMsg($('#authMessage'))}
+$('#loginTab').addEventListener('click',()=>setMode('login'));$('#registerTab').addEventListener('click',()=>setMode('register'));
+$('#registerForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target),password=f.get('password');if(password!==f.get('confirmPassword'))return showMsg($('#authMessage'),'Les deux mots de passe ne correspondent pas.','error');try{const d=await api('/api/auth/register',{method:'POST',body:JSON.stringify({fullName:f.get('fullName'),email:f.get('email'),password})});currentUser=d.user;e.target.reset();await enterWorkspace()}catch(err){showMsg($('#authMessage'),err.message,'error')}});
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);try{const d=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:f.get('email'),password:f.get('password')})});currentUser=d.user;e.target.reset();await enterWorkspace()}catch(err){showMsg($('#authMessage'),err.message,'error')}});
+async function enterWorkspace(){ $('#authView').classList.add('hidden');$('#workspace').classList.remove('hidden');$('#userLine').textContent=currentUser.fullName+' · '+currentUser.email;selectedOrg=null;$('#selectedOrg').classList.add('hidden');await loadOrganizations()}
+let availableClasses=[],studentsCache=[];
+async function loadClasses(){if(!selectedOrg)return;$('#classesList').innerHTML='<p class="muted">Chargement des classes…</p>';clearMsg($('#classesMessage'));try{const d=await api('/api/organizations/'+encodeURIComponent(selectedOrg.id)+'/classes');availableClasses=d.classes||[];const levels=['6ème','5ème','4ème','3ème'];$('#classesList').innerHTML='<div class="class-list">'+levels.map(level=>{const items=availableClasses.filter(c=>c.level===level);return '<div class="class-group"><h3>'+level+'</h3>'+(items.length?items.map(c=>'<button type="button" class="class-chip" data-class-id="'+c.id+'" style="border:0;cursor:pointer;font:inherit" aria-label="Ouvrir la classe '+escapeHtml(c.name)+'">'+escapeHtml(c.name)+'</button>').join(''):'<span class="muted">Aucune classe</span>')+'</div>'}).join('')+'</div>';const sel=$('#studentClassSelect'),prior=sel.value;sel.innerHTML='<option value="">Choisissez une classe</option>'+availableClasses.map(c=>'<option value="'+c.id+'">'+escapeHtml(c.name)+'</option>').join('');if(availableClasses.some(c=>c.id===prior))sel.value=prior;/* Les clics sur les classes sont traités par délégation, y compris après rechargement de la liste. */}catch(err){showMsg($('#classesMessage'),err.message,'error')}}
+async function loadSubjects(){
+ if(!selectedOrg)return;
+ $('#subjectsList').innerHTML='<p class="muted">Chargement des disciplines…</p>';
+ try{
+  const d=await api('/api/organizations/'+encodeURIComponent(selectedOrg.id)+'/subjects');
+  const subjects=d.subjects||[];
+  const levels=['6ème','5ème','4ème','3ème'];
+  $('#subjectsList').innerHTML=levels.map(level=>{
+   const items=subjects.filter(s=>s.level===level);
+   return '<div class="class-group" style="margin:12px 0"><h3>'+level+'</h3><div style="overflow-x:auto"><table class="student-table"><thead><tr><th>Discipline</th><th>Coefficient</th></tr></thead><tbody>'+
+    items.map(s=>'<tr><td>'+escapeHtml(s.name)+'</td><td>'+Number(s.coefficient)+'</td></tr>').join('')+
+    '</tbody></table></div></div>';
+  }).join('');
+ }catch(err){showMsg($('#subjectsMessage'),err.message,'error')}
+}
+
+let currentGradeSubjects=[];
+function populateGradeStudents(){
+ const sel=$('#gradeStudentSelect'),prior=sel.value;
+ sel.innerHTML='<option value="">Choisissez un élève</option>'+studentsCache.map(s=>'<option value="'+s.id+'">'+escapeHtml(s.student_number+' — '+s.first_name+' '+s.last_name)+'</option>').join('');
+ if(studentsCache.some(s=>s.id===prior))sel.value=prior;
+ $('#printBulletinBtn').disabled=!sel.value;
+ if(sel.value)loadGradeEntries();else{$('#gradesEditor').innerHTML='<p class="muted">Sélectionnez un élève pour saisir ses notes.</p>';$('#gradesAverages').innerHTML='';$('#saveGradesBtn').disabled=true;}
+}
+function markAverage(d1,d2,c){if(d1===null||d2===null||c===null||d1===''||d2===''||c==='')return null;return (((Number(d1)+Number(d2))/2)+Number(c))/2;}
+function weightedAverage(key){let sum=0,coef=0;currentGradeSubjects.forEach(s=>{const a=markAverage(s[key+'_d1'],s[key+'_d2'],s[key+'_comp']);if(a!==null){sum+=a*Number(s.coefficient);coef+=Number(s.coefficient);}});return coef?sum/coef:null;}
+function averageText(v){return v===null?'—':v.toFixed(2)+'/20';}
+async function loadGradeEntries(){
+ const classId=$('#studentClassSelect').value,studentId=$('#gradeStudentSelect').value;if(!classId||!studentId||!selectedOrg)return;
+ $('#gradesEditor').innerHTML='<p class="muted">Chargement des disciplines…</p>';$('#saveGradesBtn').disabled=true;$('#printBulletinBtn').disabled=true;
+ try{const d=await api('/api/organizations/'+selectedOrg.id+'/classes/'+classId+'/grades?studentId='+encodeURIComponent(studentId));currentGradeSubjects=d.subjects||[];renderGradeEditor();$('#printBulletinBtn').disabled=!currentGradeSubjects.length;}catch(err){showMsg($('#gradesMessage'),err.message,'error');}
+}
+function renderGradeEditor(){
+ const sem=Number($('#gradeSemester').value),p=sem===1?'s1':'s2',cols=[['d1','Devoir 1'],['d2','Devoir 2'],['comp','Composition']];
+ let out='<div style="overflow-x:auto"><table class="student-table"><thead><tr><th>Discipline</th><th>Coef.</th><th>Devoir 1</th><th>Devoir 2</th><th>Composition</th><th>Moyenne</th></tr></thead><tbody>';
+ currentGradeSubjects.forEach(s=>{const avg=markAverage(s[p+'_d1'],s[p+'_d2'],s[p+'_comp']);out+='<tr><td>'+escapeHtml(s.name)+'</td><td>'+Number(s.coefficient)+'</td>';cols.forEach(col=>{const v=s[p+'_'+col[0]];out+='<td><input data-subject="'+s.subject_id+'" data-mark="'+col[0]+'" aria-label="'+escapeHtml(s.name+' '+col[1])+'" type="number" min="0" max="20" step="0.25" value="'+(v===null||v===undefined?'':v)+'" style="min-width:78px;padding:8px"></td>';});out+='<td data-average="'+s.subject_id+'">'+averageText(avg)+'</td></tr>';});
+ out+='</tbody></table></div>';$('#gradesEditor').innerHTML=currentGradeSubjects.length?out:'<p class="muted">Aucune discipline configurée pour ce niveau.</p>';$('#saveGradesBtn').disabled=!currentGradeSubjects.length;
+ $('#gradesEditor').querySelectorAll('input[data-mark]').forEach(input=>input.addEventListener('input',()=>{const row=input.closest('tr'),vals=['d1','d2','comp'].map(k=>row.querySelector('[data-mark="'+k+'"]').value);row.querySelector('[data-average]').textContent=averageText(markAverage(...vals.map(v=>v===''?null:Number(v))));}));
+ const a1=weightedAverage('s1'),a2=weightedAverage('s2');$('#gradesAverages').innerHTML='<div class="class-group"><strong>Moyenne pondérée du 1er semestre :</strong> '+averageText(a1)+'<br><strong>Moyenne pondérée du 2e semestre :</strong> '+averageText(a2)+'<br><strong>Moyenne générale annuelle :</strong> '+averageText(a1!==null&&a2!==null?(a1+a2)/2:null)+'</div>';
+}
+
+async function printStudentBulletin(){
+ const student=studentsCache.find(s=>s.id===$('#gradeStudentSelect').value);
+ const klass=availableClasses.find(c=>c.id===$('#studentClassSelect').value);
+ if(!student||!klass||!selectedOrg||!currentGradeSubjects.length){showMsg($('#gradesMessage'),'Sélectionnez une classe et un élève avec des notes chargées.','error');return;}
+ // Afficher le bulletin dans une fenêtre intégrée à l'application : compatible avec l'application installée (PWA), sans pop-up ni nouvel onglet.
+ const a1=weightedAverage('s1'),a2=weightedAverage('s2'),annual=(a1!==null&&a2!==null)?(a1+a2)/2:null;
+ let rankLabel='Non classé – aucune note',rankS1Label='Non classé – aucune note';
+ try {
+  const rankingData=await api('/api/organizations/'+encodeURIComponent(selectedOrg.id)+'/classes/'+encodeURIComponent(klass.id)+'/ranking-data');
+  const byStudent=new Map();
+  (rankingData.rows||[]).forEach(r=>{
+   if(!byStudent.has(r.student_id))byStudent.set(r.student_id,{id:r.student_id,subjects:new Map()});
+   const entry=byStudent.get(r.student_id);
+   if(!entry.subjects.has(r.subject_id))entry.subjects.set(r.subject_id,{coefficient:Number(r.coefficient),marks:{1:[null,null,null],2:[null,null,null]}});
+   if(r.semester===1||r.semester===2){
+    const subject=entry.subjects.get(r.subject_id);
+    subject.marks[Number(r.semester)]=[r.devoir1,r.devoir2,r.composition].map(v=>v===null||v===undefined?null:Number(v));
+   }
+  });
+  const evaluated=[],evaluatedS1=[];
+  byStudent.forEach(entry=>{
+   let hasAny=false,hasAnyS1=false,complete=entry.subjects.size>0,completeS1=entry.subjects.size>0,sum1=0,sum2=0,coef1=0,coef2=0;
+   entry.subjects.forEach(subject=>{
+    [1,2].forEach(sem=>{
+     const marks=subject.marks[sem];
+     if(marks.some(v=>v!==null))hasAny=true;
+     if(marks.some(v=>v===null)){complete=false;return;}
+     const devoir=(marks[0]+marks[1])/2, avg=(devoir+marks[2])/2;
+     if(sem===1){sum1+=avg*subject.coefficient;coef1+=subject.coefficient;}
+     else{sum2+=avg*subject.coefficient;coef2+=subject.coefficient;}
+    });
+    const m1=subject.marks[1];
+    if(m1.some(v=>v!==null))hasAnyS1=true;
+    if(m1.some(v=>v===null))completeS1=false;
+   });
+   if(!hasAny)return;
+   if(completeS1&&coef1>0)evaluatedS1.push({id:entry.id,average:sum1/coef1});
+   if(complete&&coef1>0&&coef2>0)evaluated.push({id:entry.id,average:((sum1/coef1)+(sum2/coef2))/2});
+  });
+  if(!byStudent.has(student.id)||!Array.from(byStudent.values()).some(x=>x.id===student.id)) rankLabel='Non classé – aucune note';
+  else {
+   const current=byStudent.get(student.id);
+   const anyMark=Array.from(current.subjects.values()).some(s=>[1,2].some(sem=>s.marks[sem].some(v=>v!==null)));
+   const complete=current.subjects.size>0&&Array.from(current.subjects.values()).every(s=>[1,2].every(sem=>s.marks[sem].every(v=>v!==null)));
+   if(!anyMark) rankLabel='Non classé – aucune note';
+   else if(!complete) rankLabel='Non classé – notes incomplètes';
+   else {
+    evaluated.sort((x,y)=>y.average-x.average);
+    const position=evaluated.findIndex(x=>x.id===student.id);
+    if(position>=0){
+     const currentAverage=evaluated[position].average;
+     const rank=1+evaluated.filter(x=>x.average>currentAverage+0.000001).length;
+     const tieCount=evaluated.filter(x=>Math.abs(x.average-currentAverage)<0.000001).length;
+     rankLabel=rank+(rank===1?'er':'e')+(tieCount>1?' ex æquo':'')+' / '+evaluated.length;
+    }
+   }
+  }
+  if(byStudent.has(student.id)){
+   const currentS1=byStudent.get(student.id);
+   const anyMarkS1=Array.from(currentS1.subjects.values()).some(s=>s.marks[1].some(v=>v!==null));
+   const completeS1=currentS1.subjects.size>0&&Array.from(currentS1.subjects.values()).every(s=>s.marks[1].every(v=>v!==null));
+   if(!anyMarkS1) rankS1Label='Non classé – aucune note';
+   else if(!completeS1) rankS1Label='Non classé – notes incomplètes';
+   else {
+    evaluatedS1.sort((x,y)=>y.average-x.average);
+    const positionS1=evaluatedS1.findIndex(x=>x.id===student.id);
+    if(positionS1>=0){
+     const currentAverageS1=evaluatedS1[positionS1].average;
+     const rankS1=1+evaluatedS1.filter(x=>x.average>currentAverageS1+0.000001).length;
+     const tieCountS1=evaluatedS1.filter(x=>Math.abs(x.average-currentAverageS1)<0.000001).length;
+     rankS1Label=rankS1+(rankS1===1?'er':'e')+(tieCountS1>1?' ex æquo':'')+' / '+evaluatedS1.length;
+    }
+   }
+  }
+ } catch(rankError) {
+  rankLabel='Classement indisponible';
+  rankS1Label='Classement indisponible';
+ }
+ const rows=currentGradeSubjects.map(s=>{
+  const m1=markAverage(s.s1_d1,s.s1_d2,s.s1_comp),m2=markAverage(s.s2_d1,s.s2_d2,s.s2_comp);
+  const ma=(m1!==null&&m2!==null)?(m1+m2)/2:null;
+  return '<tr><td>'+escapeHtml(s.name)+'</td><td class="center">'+Number(s.coefficient)+'</td><td class="center">'+averageText(m1)+'</td><td class="center">'+averageText(m2)+'</td><td class="center">'+averageText(ma)+'</td></tr>';
+ }).join('');
+ const birth=student.birth_date?String(student.birth_date).slice(0,10):'—';
+ const safeName=escapeHtml(student.first_name+' '+student.last_name);
+ const doc='<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bulletin scolaire - '+safeName+'</title><style>'+
+ '@page{size:A4 portrait;margin:15mm 16mm}*{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#172238;margin:0 auto;width:calc(100% - 32mm)}h1{font-size:19px;text-align:center;margin:4px 0}h2{font-size:14px;text-align:center;margin:5px 0 12px}.school{text-align:center;font-size:16px;font-weight:bold;text-transform:uppercase;border-bottom:2px solid #172238;padding:0 0 8px}.year{text-align:right;margin:8px 0}.identity{display:grid;grid-template-columns:1fr 1fr;gap:7px 18px;border:1px solid #68758a;padding:9px;margin:10px 0 14px}.identity div{padding:2px}.label{font-weight:bold}table{width:100%;border-collapse:collapse;margin:10px 0 14px}th,td{border:1px solid #657187;padding:7px 5px}th{background:#eaf0f8;text-align:center}td:first-child{width:42%}.center{text-align:center}.summary{border:1px solid #657187;padding:10px;line-height:1.8}.summary strong{display:inline-block;min-width:205px}.remarks{border:1px solid #657187;min-height:58px;padding:8px;margin-top:12px}.signatures{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px}.signatures div{border-top:1px solid #657187;padding-top:7px;min-height:42px;text-align:center}.foot{font-size:9px;text-align:center;color:#566174;margin-top:12px}@media print{body{width:auto;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.no-print{display:none}}</style></head><body>'+
+ '<div class="school">'+escapeHtml(selectedOrg.name)+'</div><h1>BULLETIN DE NOTES</h1><h2>Année scolaire : ____________________</h2>'+
+ '<div class="identity"><div><span class="label">Élève :</span> '+safeName+'</div><div><span class="label">Classe :</span> '+escapeHtml(klass.name)+'</div><div><span class="label">N° :</span> '+escapeHtml(student.student_number||'—')+'</div><div><span class="label">Date de naissance :</span> '+escapeHtml(birth)+'</div></div>'+
+ '<table><thead><tr><th>Disciplines</th><th>Coef.</th><th>Moy. 1er sem.</th><th>Moy. 2e sem.</th><th>Moy. annuelle</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+ '<div class="summary"><div><strong>Moyenne pondérée du 1er semestre :</strong> '+averageText(a1)+'</div><div><strong>Moyenne pondérée du 2e semestre :</strong> '+averageText(a2)+'</div><div><strong>Moyenne générale annuelle :</strong> '+averageText(annual)+'</div><div><strong>Rang :</strong> '+escapeHtml(rankLabel)+'</div><div><strong>Rang 1er semestre :</strong> '+escapeHtml(rankS1Label)+'</div><div><strong>Décision du conseil :</strong> ____________________</div></div>'+
+ '<div class="remarks"><strong>Appréciation générale :</strong></div><div class="signatures"><div>Signature du professeur principal</div><div>Signature du chef d’établissement</div></div><div class="foot">Bulletin généré par Gestion Notes Collège — document de test à vérifier avant utilisation officielle.</div>'+
+ '<p class="no-print" style="text-align:center;margin-top:16px"><button onclick="window.print()">Imprimer le bulletin</button></p></body></html>';
+ const oldPreview=document.getElementById('bulletinPreviewOverlay');if(oldPreview)oldPreview.remove();
+ const overlay=document.createElement('div');overlay.id='bulletinPreviewOverlay';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.88);display:flex;flex-direction:column;padding:10px;';
+ const toolbar=document.createElement('div');toolbar.style.cssText='display:flex;justify-content:flex-end;gap:8px;padding:8px;background:#fff;border-radius:8px 8px 0 0;';
+ const closeBtn=document.createElement('button');closeBtn.type='button';closeBtn.textContent='Fermer le bulletin';closeBtn.style.cssText='padding:10px 16px;border:0;border-radius:6px;background:#26364f;color:#fff;font-weight:bold;cursor:pointer;';closeBtn.addEventListener('click',()=>overlay.remove());toolbar.appendChild(closeBtn);
+ const frame=document.createElement('iframe');frame.title='Aperçu du bulletin scolaire';frame.style.cssText='width:100%;flex:1;border:0;background:#fff;border-radius:0 0 8px 8px;';frame.srcdoc=doc;overlay.appendChild(toolbar);overlay.appendChild(frame);document.body.appendChild(overlay);
+}
+
+$('#gradeStudentSelect').addEventListener('change',()=>{ $('#printBulletinBtn').disabled=!$('#gradeStudentSelect').value; loadGradeEntries(); });
+$('#gradeSemester').addEventListener('change',renderGradeEditor);
+$('#printBulletinBtn').addEventListener('click',printStudentBulletin);
+$('#saveGradesBtn').addEventListener('click',async()=>{
+ const classId=$('#studentClassSelect').value,studentId=$('#gradeStudentSelect').value,semester=Number($('#gradeSemester').value);
+ if(!classId||!studentId)return showMsg($('#gradesMessage'),'Sélectionnez une classe et un élève.','error');
+ const grades=currentGradeSubjects.map(s=>({subjectId:s.subject_id,devoir1:$('#gradesEditor').querySelector('[data-subject="'+s.subject_id+'"][data-mark="d1"]').value,devoir2:$('#gradesEditor').querySelector('[data-subject="'+s.subject_id+'"][data-mark="d2"]').value,composition:$('#gradesEditor').querySelector('[data-subject="'+s.subject_id+'"][data-mark="comp"]').value}));
+ if(!grades.some(g=>g.devoir1!==''||g.devoir2!==''||g.composition!==''))return showMsg($('#gradesMessage'),'Saisissez au moins une note avant l’enregistrement.','error');
+ try{const d=await api('/api/organizations/'+selectedOrg.id+'/classes/'+classId+'/grades',{method:'PUT',body:JSON.stringify({studentId,semester,grades})});showMsg($('#gradesMessage'),d.saved+' discipline(s) enregistrée(s).','ok');await loadGradeEntries();}catch(err){showMsg($('#gradesMessage'),err.message,'error');}
+});
+
+async function loadStudents(){const classId=$('#studentClassSelect').value;if(!classId||!selectedOrg)return;clearMsg($('#studentsMessage'));try{const d=await api('/api/organizations/'+encodeURIComponent(selectedOrg.id)+'/classes/'+classId+'/students');studentsCache=d.students||[];renderStudents();populateGradeStudents()}catch(err){showMsg($('#studentsMessage'),err.message,'error')}}
+function renderStudents(){const q=$('#studentSearch').value.trim().toLowerCase(),rows=studentsCache.filter(s=>(s.first_name+' '+s.last_name+' '+s.student_number).toLowerCase().includes(q)),canManage=selectedOrg&&selectedOrg.role==='owner';$('#studentCount').textContent=rows.length+' élève(s) affiché(s)';$('#studentsList').innerHTML=rows.length?'<div style="overflow-x:auto"><table class="student-table"><thead><tr><th>N°</th><th>Prénom</th><th>Nom</th><th>Sexe</th><th>Naissance</th>'+(canManage?'<th>Actions</th>':'')+'</tr></thead><tbody>'+rows.map(s=>'<tr><td>'+escapeHtml(s.student_number)+'</td><td>'+escapeHtml(s.first_name)+'</td><td>'+escapeHtml(s.last_name)+'</td><td>'+escapeHtml(s.gender||'—')+'</td><td>'+escapeHtml(s.birth_date?String(s.birth_date).slice(0,10):'—')+'</td>'+(canManage?'<td><button class="btn secondary small-btn" data-edit="'+s.id+'">Modifier</button> <button class="btn danger small-btn" data-delete="'+s.id+'">Supprimer</button></td>':'')+'</tr>').join('')+'</tbody></table></div>':'<p class="muted">Aucun élève dans cette classe pour le moment.</p>';$('#studentsList').querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>editStudent(studentsCache.find(s=>s.id===b.dataset.edit))));$('#studentsList').querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',()=>deleteStudent(b.dataset.delete)))}
+function editStudent(s){const f=$('#studentForm');f.elements.studentId.value=s.id;f.elements.firstName.value=s.first_name;f.elements.lastName.value=s.last_name;f.elements.gender.value=s.gender||'';f.elements.birthDate.value=s.birth_date?String(s.birth_date).slice(0,10):'';$('#saveStudentBtn').textContent='Enregistrer les modifications';$('#cancelStudentEdit').classList.remove('hidden');f.scrollIntoView({behavior:'smooth',block:'center'})}
+function resetStudentForm(){const f=$('#studentForm');f.reset();f.elements.studentId.value='';$('#saveStudentBtn').textContent='Ajouter l’élève';$('#cancelStudentEdit').classList.add('hidden')}
+async function deleteStudent(id){if(!confirm('Supprimer définitivement cette fiche élève ?'))return;const classId=$('#studentClassSelect').value;try{await api('/api/organizations/'+selectedOrg.id+'/classes/'+classId+'/students/'+id,{method:'DELETE'});showMsg($('#studentsMessage'),'Fiche élève supprimée.','ok');await loadStudents()}catch(err){showMsg($('#studentsMessage'),err.message,'error')}}
+$('#goStudentsBtn').addEventListener('click',()=>$('#studentsArea').scrollIntoView({behavior:'smooth',block:'start'}));
+function updateStudentImportTarget(){const id=$('#studentClassSelect').value;const selected=availableClasses.find(x=>String(x.id)===String(id));$('#studentImportTarget').textContent=selected?'Destination de l’importation : '+selected.name+'. Vérifiez cette classe avant de lancer l’importation.':'Destination de l’importation : sélectionnez une classe ci-dessus.';}
+$('#studentClassSelect').addEventListener('change',()=>{const has=!!$('#studentClassSelect').value;$('#studentsPanel').classList.toggle('hidden',!has);updateStudentImportTarget();if(!has){$('#gradeStudentSelect').innerHTML='<option value="">Choisissez d’abord une classe</option>';$('#gradesEditor').innerHTML='<p class="muted">Sélectionnez une classe puis un élève.</p>';$('#gradesAverages').innerHTML='';}if(has){const c=availableClasses.find(x=>x.id===$('#studentClassSelect').value);$('#studentsClassTitle').textContent='Élèves — '+(c?c.name:'');resetStudentForm();loadStudents()}});
+$('#classesList').addEventListener('click',e=>{const button=e.target.closest('button[data-class-id]');if(!button)return;const classId=button.getAttribute('data-class-id');const select=$('#studentClassSelect');if(!availableClasses.some(c=>String(c.id)===String(classId)))return;select.value=classId;select.dispatchEvent(new Event('change',{bubbles:true}));$('#studentsPanel').classList.remove('hidden');$('#studentsPanel').scrollIntoView({behavior:'smooth',block:'start'});});
+$('#studentSearch').addEventListener('input',renderStudents);
+$('#studentForm').addEventListener('submit',async e=>{e.preventDefault();const classId=$('#studentClassSelect').value,f=new FormData(e.target),id=f.get('studentId');try{const body={firstName:f.get('firstName'),lastName:f.get('lastName'),gender:f.get('gender'),birthDate:f.get('birthDate')};await api('/api/organizations/'+selectedOrg.id+'/classes/'+classId+'/students'+(id?'/'+id:''),{method:id?'PUT':'POST',body:JSON.stringify(body)});showMsg($('#studentsMessage'),id?'Fiche élève mise à jour.':'Élève ajouté avec succès.','ok');resetStudentForm();await loadStudents()}catch(err){showMsg($('#studentsMessage'),err.message,'error')}});
+$('#cancelStudentEdit').addEventListener('click',resetStudentForm);
+$('#downloadStudentTemplate').addEventListener('click',async()=>{if(selectedOrg.role!=='owner'){showMsg($('#studentsMessage'),'Seul le responsable peut télécharger le modèle Excel.','error');return;}try{const response=await fetch('/api/organizations/'+selectedOrg.id+'/classes/'+$('#studentClassSelect').value+'/students-template',{credentials:'same-origin'});if(!response.ok)throw Error('Impossible de télécharger le modèle.');const blob=await response.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='modele_liste_eleves.xlsx';a.click();URL.revokeObjectURL(url)}catch(err){showMsg($('#studentsMessage'),err.message,'error')}});
+$('#studentImportForm').addEventListener('submit',async e=>{e.preventDefault();const classId=$('#studentClassSelect').value;if(!classId){showMsg($('#studentsMessage'),'Sélectionnez d’abord la classe de destination.','error');return;}const target=availableClasses.find(x=>String(x.id)===String(classId));const className=target?target.name:'la classe sélectionnée';if(!window.confirm('Vous allez importer ce fichier dans la classe '+className+'. Confirmez-vous cette destination ?'))return;const fd=new FormData(e.target);try{const response=await fetch('/api/organizations/'+selectedOrg.id+'/classes/'+classId+'/students-import',{method:'POST',credentials:'same-origin',body:fd});const d=await response.json();if(!response.ok)throw Error(d.error||'Import impossible.');let msg=d.imported+' élève(s) importé(s) dans '+className+'.';if(d.skipped)msg+=' '+d.skipped+' ligne(s) ignorée(s). '+(d.issues||[]).join(' ');showMsg($('#studentsMessage'),msg,'ok');e.target.reset();await loadStudents()}catch(err){showMsg($('#studentsMessage'),err.message,'error')}});
+$('#refreshClasses').addEventListener('click',loadClasses);
+$('#classForm').addEventListener('submit',async e=>{e.preventDefault();if(!selectedOrg)return;const f=new FormData(e.target);try{const d=await api('/api/organizations/'+encodeURIComponent(selectedOrg.id)+'/classes',{method:'POST',body:JSON.stringify({level:f.get('level'),className:f.get('className')})});e.target.reset();showMsg($('#classesMessage'),'Classe '+d.class.name+' ajoutée avec succès.','ok');await loadClasses()}catch(err){showMsg($('#classesMessage'),err.message,'error')}});
+async function loadOrganizations(){try{const d=await api('/api/organizations');organizations=d.organizations||[];$('#orgList').innerHTML=organizations.length?organizations.map(o=>'<div class="org"><div><strong>'+escapeHtml(o.name)+'</strong><span class="tag role-label">'+(o.role==='owner'?'Responsable de l’établissement':'Enseignant')+'</span></div><button class="btn secondary" type="button" data-org="'+o.id+'">Ouvrir</button></div>').join(''):'<p class="muted">Vous n’avez encore aucun établissement. Vous pouvez en créer un ou accepter une invitation.</p>';$('#orgList').querySelectorAll('[data-org]').forEach(b=>b.addEventListener('click',()=>selectOrganization(organizations.find(o=>o.id===b.dataset.org))))}catch(err){showMsg($('#workspaceMessage'),err.message,'error')}}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function selectOrganization(org){if(!org)return;selectedOrg=org;const canManage=org.role==='owner';$('#selectedOrg').classList.remove('hidden');$('#selectedOrgName').textContent=org.name;$('#selectedOrgRole').textContent=canManage?'Vous êtes responsable de cet établissement.':'Vous êtes enseignant dans cet établissement.';$('#inviteArea').classList.toggle('hidden',!canManage);$('#classForm').classList.toggle('hidden',!canManage);$('#studentForm').classList.toggle('hidden',!canManage);$('#studentImportForm').classList.toggle('hidden',!canManage);$('#downloadStudentTemplate').classList.toggle('hidden',!canManage);loadClasses();loadSubjects();if(canManage)loadInvitations();$('#selectedOrg').scrollIntoView({behavior:'smooth',block:'start'})}
+$('#orgForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);try{await api('/api/organizations',{method:'POST',body:JSON.stringify({name:f.get('name')})});e.target.reset();showMsg($('#workspaceMessage'),'Établissement créé avec succès.','ok');await loadOrganizations();const created=organizations.find(o=>o.role==='owner'&&!selectedOrg);if(created)selectOrganization(created)}catch(err){showMsg($('#workspaceMessage'),err.message,'error')}});
+$('#acceptForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);try{await api('/api/invitations/accept',{method:'POST',body:JSON.stringify({token:f.get('token').trim()})});e.target.reset();showMsg($('#workspaceMessage'),'Invitation acceptée. Vous avez rejoint l’établissement.','ok');await loadOrganizations()}catch(err){showMsg($('#workspaceMessage'),err.message,'error')}});
+function showInvitationCode(d){const result=$('#inviteResult');result.textContent=d.message+' Code à transmettre (valable 7 jours) : '+d.invitationToken;result.className='msg show ok';const copy=document.createElement('button');copy.type='button';copy.className='btn secondary';copy.style.marginTop='10px';copy.textContent='Copier le code';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(d.invitationToken);copy.textContent='Code copié'}catch(err){copy.textContent='Copie non disponible'}});result.appendChild(document.createElement('br'));result.appendChild(copy)}
+async function loadInvitations(){if(!selectedOrg)return;$('#invitationList').innerHTML='<p class="muted">Chargement des invitations…</p>';try{const d=await api('/api/organizations/'+encodeURIComponent(selectedOrg.id)+'/invitations');const labels={pending:'En attente',expired:'Expirée',accepted:'Acceptée',revoked:'Remplacée / révoquée'};$('#invitationList').innerHTML=(d.invitations||[]).length?'<div style="overflow-x:auto"><table class="student-table"><thead><tr><th>Adresse e-mail</th><th>État</th><th>Expiration</th><th>Action</th></tr></thead><tbody>'+d.invitations.map(i=>'<tr><td>'+escapeHtml(i.email)+'</td><td>'+labels[i.status]+'</td><td>'+new Date(i.expires_at).toLocaleDateString('fr-FR')+'</td><td>'+(i.status==='pending'||i.status==='expired'?'<button class="btn secondary small-btn" data-renew-invitation="'+i.id+'">Renouveler</button>':'—')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">Aucune invitation enregistrée pour cet établissement.</p>';$('#invitationList').querySelectorAll('[data-renew-invitation]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('Créer un nouveau code ? L’ancien code de cette adresse sera invalidé.'))return;b.disabled=true;try{const d=await api('/api/organizations/'+encodeURIComponent(selectedOrg.id)+'/invitations/'+encodeURIComponent(b.dataset.renewInvitation)+'/renew',{method:'POST',body:'{}'});showInvitationCode(d);await loadInvitations()}catch(err){showMsg($('#inviteResult'),err.message,'error');b.disabled=false}}))}catch(err){$('#invitationList').textContent=err.message}}
+$('#inviteForm').addEventListener('submit',async e=>{e.preventDefault();if(!selectedOrg)return;const f=new FormData(e.target);try{const d=await api('/api/organizations/'+encodeURIComponent(selectedOrg.id)+'/invitations',{method:'POST',body:JSON.stringify({email:f.get('email')})});e.target.reset();showInvitationCode(d);await loadInvitations()}catch(err){showMsg($('#inviteResult'),err.message,'error')}});
+$('#backOrgs').addEventListener('click',()=>{$('#selectedOrg').classList.add('hidden');selectedOrg=null});
+$('#logoutBtn').addEventListener('click',async()=>{try{await api('/api/auth/logout',{method:'POST',body:'{}'})}catch(e){}currentUser=null;organizations=[];selectedOrg=null;$('#workspace').classList.add('hidden');$('#authView').classList.remove('hidden');setMode('login')});
+(async()=>{try{const d=await api('/api/auth/me');currentUser=d.user;await enterWorkspace()}catch(e){setMode('login')}})();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js')
+    .then(registration => {
+      console.log('SW enregistré avec succès', registration);
+    })
+    .catch(err => {
+      console.error('Échec de l\'enregistrement du SW', err);
+    });
+}
+</script>
+</body></html>
