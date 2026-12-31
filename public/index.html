@@ -427,7 +427,7 @@ function mentionAnnuelle(moyenne) {
   return 'Faible – Travail très insuffisant';
 }
 // Appreciation par matière
-function appreciationMatiere note {
+function appreciationMatiere(note) {
   if(!note||note===null||note==='') return '-';
   if(note>=16) return 'Très bien';
   if(note>=14) return 'Bien';
