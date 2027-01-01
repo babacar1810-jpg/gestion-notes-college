@@ -623,7 +623,69 @@ app.post('/api/invitations/accept', requireAuth, requireSameOrigin, asyncRoute(a
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Route API introuvable.' }));
 app.get('*', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
+// Gestionnaire d'erreur 405 personnalisé - aide l'utilisateur à utiliser la bonne méthode
 app.use((err, _req, res, _next) => {
+  // Si c'est une erreur 405 (méthode non autorisée), on affiche un message utile
+  if (err.status === 405) {
+    // Extraire la méthode et le chemin de la requête originale
+    const method = _req?.method || 'inconnue';
+    const originalUrl = _req?.originalUrl || _req?.url || '';
+    // Nettoyer le chemin pour correspondre exactement (enlever le préfixe /api si présent)
+    const path = originalUrl.startsWith('/api') ? originalUrl : originalUrl;
+    const allowed = [];
+    // Détecter la route cible en analysant le chemin exact
+    const isClassDetail = path.startsWith('/classes/') && !path.includes('/grades');
+    const isGradeDetail = path.startsWith('/grades');
+    const isStudentDetail = path.startsWith('/students');
+    const isInvitationsList = path === '/invitations' || path.startsWith('/invitations/') && !path.includes('/renew') && !path.endsWith('/accept');
+    const isInvitationRenew = path.includes('/renew');
+    const isInvitationAccept = path.endsWith('/accept');
+    const isAuthMe = path === '/auth/me';
+
+    // Routes d'authentification - uniquement POST
+    if (path === '/auth/register' || path === '/auth/login' || path === '/auth/logout' || path === '/auth/change-password') {
+      allowed.push('POST');
+    }
+    // Route auth/me - uniquement GET
+    if (isAuthMe) allowed.push('GET');
+    // Health check - GET
+    if (path === '/api/health' || path === '/health') allowed.push('GET');
+    // Organizations - liste/création au niveau racine, détails avec ID
+    if (path === '/organizations') {
+      allowed.push('GET', 'POST'); // liste vs création
+    } else if (path.startsWith('/organizations/') && !path.includes('/invitations')) {
+      allowed.push('GET', 'PUT', 'DELETE'); // détail
+    }
+    // Classes - liste/création au niveau racine, détails avec ID (hors grades)
+    if (path === '/classes') {
+      allowed.push('GET', 'POST'); // liste vs création
+    } else if (isClassDetail) {
+      allowed.push('GET', 'PUT', 'DELETE'); // détail
+    }
+    // Grades - POST et PUT
+    if (isGradeDetail) allowed.push('POST', 'PUT');
+    // Students - toutes les méthodes
+    if (isStudentDetail) allowed.push('GET', 'POST', 'PUT', 'DELETE');
+    // Invitations - liste/création au niveau racine, renouveler et accepter
+    if (isInvitationsList) {
+      allowed.push('GET', 'POST'); // liste vs création
+    } else if (isInvitationRenew) {
+      allowed.push('POST'); // renouveler
+    } else if (isInvitationAccept) {
+      allowed.push('POST'); // accepter
+    }
+
+    const suggestion = allowed.length ? `Essayez ${allowed.join(' ou ')}` : 'Vérifiez la documentation';
+    const availableMethods = allowed.length > 0 ? allowed : [];
+    return res.status(405).json({
+      error: 'Méthode non autorisée pour ' + path,
+      message: `Vous avez utilisé ${method} mais cette route attend ${suggestion}.\n\nRoutes disponibles :`,
+      availableMethods: allowed.length > 0 ? allowed.map(m => `  ${m} ${path}`).join('\n') : 'Aucune méthode détectée pour cette route',
+      correctMethods: allowed.length > 0 ? allowed : [],
+      path: path
+    });
+  }
+  // Sinon, gestionnaire d'erreur serveur normal
   console.error('Request error:', err.message);
   if (res.headersSent) return;
   res.status(500).json({ error: 'Une erreur serveur est survenue. Réessaie plus tard.' });
