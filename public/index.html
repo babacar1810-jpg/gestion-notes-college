@@ -108,6 +108,20 @@ footer{text-align:center;color:#8490a2;font-size:12px;padding:16px}
     background: #142746;
     color: #fff;
   }
+<style>  /* Mode compact téléphone - amélioration 3 */
+  @media(max-width:480px){
+    .note-input{width:100%;min-height:44px;padding:12px;font-size:16px}
+    .note-coef{display:none}
+    .grade-row td:first-child{font-weight:600}
+    .grade-row{min-height:44px;padding:8px}
+  }
+  /* Mode compact téléphone - amélioration 3 */
+  @media(max-width:480px){
+    .note-input{width:100%;min-height:44px;padding:12px;font-size:16px}
+    .note-coef{display:none}
+    .grade-row td:first-child{font-weight:600}
+    .grade-row{min-height:44px;padding:8px}
+  }
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192x192.png">
@@ -318,9 +332,11 @@ async function loadGradeEntries(){
 function renderGradeEditor(){
  const sem=Number($('#gradeSemester').value),p=sem===1?'s1':'s2',cols=[['d1','Devoir 1'],['d2','Devoir 2'],['comp','Composition']];
  let out='<div style="overflow-x:auto"><table class="student-table"><thead><tr><th>Discipline</th><th>Coef.</th><th>Devoir 1</th><th>Devoir 2</th><th>Composition</th><th>Moyenne</th></tr></thead><tbody>';
- currentGradeSubjects.forEach(s=>{const avg=markAverage(s[p+'_d1'],s[p+'_d2'],s[p+'_comp']);out+='<tr><td>'+escapeHtml(s.name)+'</td><td>'+Number(s.coefficient)+'</td>';cols.forEach(col=>{const v=s[p+'_'+col[0]];out+='<td><input data-subject="'+s.subject_id+'" data-mark="'+col[0]+'" aria-label="'+escapeHtml(s.name+' '+col[1])+'" type="number" min="0" max="20" step="0.25" value="'+(v===null||v===undefined?'':v)+'" style="min-width:78px;padding:8px"></td>';});out+='<td data-average="'+s.subject_id+'">'+averageText(avg)+'</td></tr>';});
+ currentGradeSubjects.forEach(s=>{const avg=markAverage(s[p+'_d1'],s[p+'_d2'],s[p+'_comp']);out+='<tr class="grade-row"><td>'+escapeHtml(s.name)+'</td><td class="note-coef">'+Number(s.coefficient)+'</td>';cols.forEach(col=>{const v=s[p+'_'+col[0]];out+='<td><input data-subject="'+s.subject_id+'" data-mark="'+col[0]+'" aria-label="'+escapeHtml(s.name+' '+col[1])+'" type="number" min="0" max="20" step="0.25" value="'+(v===null||v===undefined?'':v)+'" style="min-width:78px;padding:8px" inputmode="decimal" autocomplete="off" class="note-input"></td>';});out+='<td data-average="'+s.subject_id+'">'+averageText(avg)+'</td></tr>';});
  out+='</tbody></table></div>';$('#gradesEditor').innerHTML=currentGradeSubjects.length?out:'<p class="muted">Aucune discipline configurée pour ce niveau.</p>';$('#saveGradesBtn').disabled=!currentGradeSubjects.length;
  $('#gradesEditor').querySelectorAll('input[data-mark]').forEach(input=>input.addEventListener('input',()=>{const row=input.closest('tr'),vals=['d1','d2','comp'].map(k=>row.querySelector('[data-mark="'+k+'"]').value);row.querySelector('[data-average]').textContent=averageText(markAverage(...vals.map(v=>v===''?null:Number(v))));}));
+  // Validation rapide au clavier : Entrée passe à la note suivante.
+  const gradeInputs=Array.from($('#gradesEditor').querySelectorAll('input[data-mark]'));gradeInputs.forEach((input,idx)=>input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const next=gradeInputs[idx+1];if(next)next.focus();}}));
  const a1=weightedAverage('s1'),a2=weightedAverage('s2');$('#gradesAverages').innerHTML='<div class="class-group"><strong>Moyenne pondérée du 1er semestre :</strong> '+averageText(a1)+'<br><strong>Moyenne pondérée du 2e semestre :</strong> '+averageText(a2)+'<br><strong>Moyenne générale annuelle :</strong> '+averageText(a1!==null&&a2!==null?(a1+a2)/2:null)+'</div>';
 }
 
